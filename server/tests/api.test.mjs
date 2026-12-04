@@ -35,6 +35,8 @@ test('Intent engine classifies all 5 supported intents and handles unclear promp
     ['Find urgent issues.', 'URGENT_ISSUES'],
     ['Investigate unusual system behaviour.', 'ACTIVITY_ANALYSIS'],
     ['Analyze recent activities.', 'ACTIVITY_ANALYSIS'],
+    ['Check slow cluster nodes and memory leak', 'SYSTEM_HEALTH'],
+    ['Audit unusual login spike in recent activity', 'ACTIVITY_ANALYSIS'],
   ];
 
   for (const [prompt, expected] of cases) {
@@ -146,4 +148,94 @@ test('REST API endpoints: health, detect, transform, data, tasks, feedback, layo
   assert.ok(pdfRes.headers.get('content-type').includes('application/pdf'));
   const pdfBuf = Buffer.from(await pdfRes.arrayBuffer());
   assert.ok(pdfBuf.subarray(0, 4).toString() === '%PDF');
+
+  // 8. Tasks & Feedback persistence
+  const taskCreateRes = await fetch(`${baseUrl}/api/tasks`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      userInput: "Investigate today's failed transactions.",
+      detectedIntent: 'TRANSACTIONS',
+      confidence: 96,
+    }),
+  });
+  assert.equal(taskCreateRes.status, 201);
+
+  const tasksListRes = await fetch(`${baseUrl}/api/tasks?limit=5`);
+  assert.equal(tasksListRes.status, 200);
+  const tasksListJson = await tasksListRes.json();
+  assert.ok(tasksListJson.tasks.length >= 1);
+
+  const fbCreateRes = await fetch(`${baseUrl}/api/feedback`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      selectedIntent: 'TRANSACTIONS',
+      rating: 'helpful',
+      feedbackMessage: 'Automated test helpful vote',
+    }),
+  });
+  assert.equal(fbCreateRes.status, 201);
+
+  const badFbRes = await fetch(`${baseUrl}/api/feedback`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      selectedIntent: 'TRANSACTIONS',
+      rating: 'invalid_rating',
+    }),
+  });
+  assert.equal(badFbRes.status, 400);
+
+  // 9. Preferences & Pinned Component Promotion
+  const prefSaveRes = await fetch(`${baseUrl}/api/preferences`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      preferredLayout: 'TRANSACTIONS',
+      displaySettings: { compactMode: true, actionFirst: true, theme: 'dark' },
+      pinnedComponents: ['root_cause_analysis'],
+    }),
+  });
+  assert.equal(prefSaveRes.status, 200);
+  const prefJson = await prefSaveRes.json();
+  assert.equal(prefJson.preference.displaySettings.compactMode, true);
+  assert.ok(prefJson.preference.pinnedComponents.includes('root_cause_analysis'));
+
+  const pinnedTransformRes = await fetch(`${baseUrl}/api/dashboard/transform`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ intent: 'TRANSACTIONS' }),
+  });
+  assert.equal(pinnedTransformRes.status, 200);
+  const pinnedTfJson = await pinnedTransformRes.json();
+  const pinnedMod = pinnedTfJson.configuration.components.find(
+    (c) => c.id === 'root_cause_analysis'
+  );
+  assert.equal(pinnedMod.priority, 'P0');
+  assert.ok(Array.isArray(pinnedTfJson.recommendedActions));
+
+  // Restore neutral default preferences after test
+  await fetch(`${baseUrl}/api/preferences`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      preferredLayout: 'OVERVIEW',
+      displaySettings: { compactMode: false, actionFirst: false, confidenceBoost: 0, theme: 'dark' },
+      pinnedComponents: [],
+    }),
+  });
+
+  // 10. All 4 domain report downloads (CSV & PDF)
+  for (const intent of ['TRANSACTIONS', 'SYSTEM_HEALTH', 'PERFORMANCE_REPORT', 'URGENT_ISSUES']) {
+    const dlCsv = await fetch(`${baseUrl}/api/reports/download?intent=${intent}&format=csv`);
+    assert.equal(dlCsv.status, 200);
+    const dlText = await dlCsv.text();
+    assert.ok(dlText.includes(intent));
+
+    const dlPdf = await fetch(`${baseUrl}/api/reports/download?intent=${intent}&format=pdf`);
+    assert.equal(dlPdf.status, 200);
+    const dlPdfBuf = Buffer.from(await dlPdf.arrayBuffer());
+    assert.equal(dlPdfBuf.subarray(0, 4).toString(), '%PDF');
+  }
 });

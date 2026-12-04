@@ -180,7 +180,7 @@ export default function FeedbackSection({
               style={{
                 padding: 14,
                 borderRadius: 12,
-                background: 'rgba(6, 10, 18, 0.78)',
+                background: 'var(--bg-surface)',
                 border: '1px solid rgba(56, 189, 248, 0.2)',
                 marginBottom: 20,
               }}
@@ -275,7 +275,7 @@ export default function FeedbackSection({
                       style={{
                         padding: '9px 11px',
                         borderRadius: 9,
-                        background: 'rgba(6, 10, 18, 0.85)',
+                        background: 'var(--bg-surface)',
                         borderLeft: `3px solid ${entry.tone === 'orange' ? 'var(--orange)' : 'var(--cyan)'}`,
                         fontSize: '0.81rem',
                       }}

@@ -165,7 +165,7 @@ export default function HeroSection({ onExploreWebMorph, onLiveDemo, onLaunchInt
               style={{
                 padding: 22,
                 borderColor: 'rgba(34, 211, 238, 0.34)',
-                background: 'linear-gradient(165deg, rgba(11, 18, 32, 0.96), rgba(6, 10, 18, 0.95))',
+                background: 'var(--bg-command)',
               }}
             >
               <div
@@ -229,7 +229,7 @@ export default function HeroSection({ onExploreWebMorph, onLiveDemo, onLaunchInt
                 key={current.id}
                 className="animate-morph"
                 style={{
-                  background: 'rgba(4, 7, 13, 0.85)',
+                  background: 'var(--bg-surface)',
                   border: '1px solid rgba(56, 189, 248, 0.2)',
                   borderRadius: 14,
                   padding: 16,
@@ -300,7 +300,7 @@ export default function HeroSection({ onExploreWebMorph, onLiveDemo, onLaunchInt
                         }}
                       >
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
-                          <span style={{ fontSize: '0.8rem', fontWeight: 600, color: '#f8fafc' }}>
+                          <span style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--text-strong)' }}>
                             {block.title}
                           </span>
                           <span className="mono" style={{ fontSize: '0.66rem', color: style.text }}>

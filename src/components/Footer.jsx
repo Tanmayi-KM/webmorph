@@ -15,7 +15,7 @@ export default function Footer({ onNavigatePage }) {
     <footer
       style={{
         borderTop: '1px solid rgba(56, 189, 248, 0.16)',
-        background: 'rgba(4, 7, 13, 0.92)',
+        background: 'var(--bg-footer)',
         padding: '32px 0',
       }}
     >
@@ -30,13 +30,13 @@ export default function Footer({ onNavigatePage }) {
         }}
       >
         <div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 700, fontFamily: 'var(--font-display)', color: '#f8fafc' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 700, fontFamily: 'var(--font-display)', color: 'var(--text-strong)' }}>
             <Sparkles size={16} className="text-cyan" />
             <span>
               Web<span className="text-cyan">Morph</span>
             </span>
           </div>
-          <div style={{ fontSize: '0.82rem', color: '#94a3b8', marginTop: 4 }}>
+          <div style={{ fontSize: '0.82rem', color: 'var(--text-muted)', marginTop: 4 }}>
             Your Interface. Your Intent. Your Experience. • Full-Stack Adaptive Prototype (DEMO DATA)
           </div>
         </div>
@@ -50,7 +50,7 @@ export default function Footer({ onNavigatePage }) {
               style={{
                 background: 'none',
                 border: 'none',
-                color: '#94a3b8',
+                color: 'var(--text-muted)',
                 cursor: 'pointer',
                 padding: 0,
               }}

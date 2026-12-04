@@ -130,7 +130,7 @@ export default function ChallengeSection() {
                   <div
                     style={{
                       display: 'inline-flex',
-                      background: 'rgba(6, 10, 18, 0.9)',
+                      background: 'var(--bg-surface)',
                       border: '1px solid rgba(56, 189, 248, 0.24)',
                       borderRadius: 10,
                       padding: 4,

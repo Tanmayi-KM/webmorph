@@ -84,6 +84,7 @@ export default function App() {
     confidence: 0,
     alternativeIntents: [],
     matchedKeywords: [],
+    recommendedActions: [],
     whyThisLayout: DEFAULT_BLUEPRINT.priorities?.map((p) => p.reason) || [],
     blueprint: DEFAULT_BLUEPRINT,
     message: '',
@@ -109,6 +110,8 @@ export default function App() {
   // Guided Hackathon Demo Mode state
   const [demoActive, setDemoActive] = useState(false);
   const [demoStepIdx, setDemoStepIdx] = useState(0);
+  const [demoNotice, setDemoNotice] = useState('');
+  const [forceShowWhySignal, setForceShowWhySignal] = useState(0);
 
   const demoInputRef = useRef(null);
   const whyLayoutRef = useRef(null);
@@ -186,6 +189,7 @@ export default function App() {
               alternativeIntents: tfRes.alternativeIntents || [],
               matchedKeywords: [],
               whyThisLayout: tfRes.whyThisLayout || bp.whyThisLayout || [],
+              recommendedActions: tfRes.recommendedActions || [],
               blueprint: bp,
               message: tfRes.message,
             });
@@ -327,6 +331,7 @@ export default function App() {
         alternativeIntents: detectRes.alternativeIntents || [],
         matchedKeywords: detectRes.matchedKeywords || [],
         whyThisLayout: transformRes.whyThisLayout || morphedBlueprint.whyThisLayout || [],
+        recommendedActions: detectRes.recommendedActions || [],
         blueprint: morphedBlueprint,
         message: detectRes.message,
       });
@@ -384,7 +389,12 @@ export default function App() {
       return;
     }
     const previous = layoutStack[1];
-    await handleLaunchIntentById(previous.intent, true);
+    if (previous.userInput && previous.userInput.trim()) {
+      setInputText(previous.userInput);
+      await runFullTransformationWorkflow(previous.userInput);
+    } else {
+      await handleLaunchIntentById(previous.intent, true);
+    }
     addLog(`Restored previous layout: ${previous.layoutName}.`, 'orange');
   };
 
@@ -564,26 +574,46 @@ export default function App() {
   };
 
   const handleExecuteDemoStep = async (stepObj, explicitIdx = null) => {
+    setDemoNotice('');
     if (explicitIdx !== null) {
       setDemoStepIdx(explicitIdx);
     }
     switch (stepObj.type) {
       case 'reset':
         await handleReset();
+        setDemoNotice('Baseline neutral overview restored.');
         break;
       case 'fill':
         setInputText(stepObj.prompt);
         demoInputRef.current?.focus();
+        setDemoNotice(`Prompt entered: "${stepObj.prompt}" — ready to transform.`);
         break;
       case 'transform':
         setInputText(stepObj.prompt);
         await runFullTransformationWorkflow(stepObj.prompt);
+        setDemoNotice(`Workspace morphed for "${stepObj.prompt}".`);
+        break;
+      case 'focus_workspace':
+        if (activeBlueprint.id !== 'failed_transactions') {
+          setInputText("Investigate today's failed transactions.");
+          await runFullTransformationWorkflow("Investigate today's failed transactions.");
+        }
+        document.getElementById('morphed-workspace-canvas')?.scrollIntoView({
+          behavior: 'smooth',
+          block: 'start',
+        });
+        setDemoNotice('Inspecting Transaction Investigation Dashboard.');
         break;
       case 'show_why':
-        whyLayoutRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        setForceShowWhySignal((n) => n + 1);
+        setTimeout(() => {
+          whyLayoutRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }, 80);
+        setDemoNotice('Highlighted "Why This Layout?" registry explanation.');
         break;
       case 'submit_feedback':
         await handleFeedbackVote('helpful');
+        setDemoNotice('Helpful feedback saved to SQLite! Demo sequence complete.');
         break;
       default:
         break;
@@ -609,6 +639,7 @@ export default function App() {
           onStartDemoMode={() => {
             setDemoActive(true);
             setDemoStepIdx(0);
+            setDemoNotice('Hackathon Demo Mode active — click "Show Default Baseline" or "Next Step".');
             navigateToPage('workspace');
           }}
         />
@@ -646,14 +677,19 @@ export default function App() {
               onSelectSample={handleSelectSample}
               onReset={handleReset}
               onFeedbackVote={handleFeedbackVote}
+              onToggleAdaptation={handleToggleAdaptation}
               adaptations={adaptations}
+              pinnedComponents={pinnedComponents}
+              forceShowWhySignal={forceShowWhySignal}
               inputRef={demoInputRef}
               demoActive={demoActive}
               demoStepIdx={demoStepIdx}
+              demoNotice={demoNotice}
               onExecuteDemoStep={handleExecuteDemoStep}
               onNextDemoStep={handleNextDemoStep}
               onResetDemo={() => {
                 setDemoStepIdx(0);
+                setDemoNotice('Demo reset to Step 1.');
                 handleReset();
               }}
               onCloseDemo={() => setDemoActive(false)}

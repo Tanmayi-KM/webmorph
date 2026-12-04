@@ -244,7 +244,7 @@ export default function PersonalizationPage({
                         style={{
                           padding: '9px 12px',
                           borderRadius: 10,
-                          background: 'rgba(6, 10, 18, 0.72)',
+                          background: 'var(--bg-surface)',
                           border: '1px solid rgba(56, 189, 248, 0.2)',
                           display: 'flex',
                           justifyContent: 'space-between',

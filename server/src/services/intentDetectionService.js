@@ -59,6 +59,8 @@ const INTENT_RULES = [
       { word: '502', weight: 2 },
       { word: 'stripe', weight: 2 },
       { word: 'billing', weight: 2 },
+      { word: 'chargeback', weight: 2.5 },
+      { word: 'settlement', weight: 2 },
       { word: 'investigate', weight: 1.2 },
     ],
   },
@@ -88,6 +90,9 @@ const INTENT_RULES = [
       { word: 'telemetry', weight: 2.5 },
       { word: 'cluster', weight: 2 },
       { word: 'bandwidth', weight: 2 },
+      { word: 'slow', weight: 2 },
+      { word: 'leak', weight: 2 },
+      { word: 'nodes', weight: 2.2 },
       { word: 'system', weight: 1.5 },
     ],
   },
@@ -119,6 +124,8 @@ const INTENT_RULES = [
       { word: 'metrics', weight: 2 },
       { word: 'historical', weight: 2 },
       { word: 'quarterly', weight: 2.5 },
+      { word: 'sla', weight: 2.2 },
+      { word: 'throughput', weight: 2 },
     ],
   },
   {
@@ -151,6 +158,8 @@ const INTENT_RULES = [
       { word: 'warnings', weight: 2 },
       { word: 'priority', weight: 2 },
       { word: 'down', weight: 2.5 },
+      { word: 'crash', weight: 3 },
+      { word: 'criticality', weight: 2.5 },
     ],
   },
   {
@@ -186,6 +195,8 @@ const INTENT_RULES = [
       { word: 'session', weight: 2.5 },
       { word: 'sessions', weight: 2.5 },
       { word: 'actors', weight: 2.5 },
+      { word: 'login', weight: 2.5 },
+      { word: 'spike', weight: 2 },
     ],
   },
 ];
@@ -217,6 +228,10 @@ const RECOMMENDED_ACTIONS_MAP = {
     'Filter activity stream by Auth and Deployments for unusual behavior',
   ],
 };
+
+export function getRecommendedActionsForIntent(intentKey) {
+  return RECOMMENDED_ACTIONS_MAP[intentKey] || [];
+}
 
 /**
  * Rule-based intent engine isolated behind a provider contract so an external

@@ -109,7 +109,7 @@ export default function ActivityHistoryPage({ onRunPrompt, onRestoreLayoutRecord
                     style={{
                       padding: '11px 14px',
                       borderRadius: 10,
-                      background: 'rgba(6, 10, 18, 0.78)',
+                      background: 'var(--bg-surface)',
                       borderLeft: '3px solid var(--cyan)',
                       display: 'flex',
                       justifyContent: 'space-between',
@@ -147,7 +147,7 @@ export default function ActivityHistoryPage({ onRunPrompt, onRestoreLayoutRecord
                       style={{
                         padding: 11,
                         borderRadius: 10,
-                        background: 'rgba(6, 10, 18, 0.78)',
+                        background: 'var(--bg-surface)',
                         border: '1px solid rgba(56, 189, 248, 0.16)',
                         display: 'flex',
                         justifyContent: 'space-between',
@@ -192,7 +192,7 @@ export default function ActivityHistoryPage({ onRunPrompt, onRestoreLayoutRecord
                       style={{
                         padding: 11,
                         borderRadius: 10,
-                        background: 'rgba(6, 10, 18, 0.78)',
+                        background: 'var(--bg-surface)',
                         border: '1px solid rgba(249, 115, 22, 0.25)',
                         display: 'flex',
                         justifyContent: 'space-between',

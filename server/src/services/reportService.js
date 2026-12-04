@@ -29,6 +29,7 @@ export function buildReportPayload(rawIntent = 'PERFORMANCE_REPORT', options = {
   let stats = [];
   let observations = [];
   let domainRows = [];
+  let chartBars = [];
 
   if (canonicalIntent === 'TRANSACTIONS') {
     const data = getTransactionsDashboardData();
@@ -36,6 +37,7 @@ export function buildReportPayload(rawIntent = 'PERFORMANCE_REPORT', options = {
       'Today recorded 142 failed transactions (3.82% failure rate) out of 3,718 total transactions, primarily driven by upstream 502 timeouts on Stripe-EU-02.';
     stats = data.stats.map((s) => ({ metric: s.label, value: s.value, note: s.delta }));
     observations = data.rootCauses.map((r) => `${r.cause}: ${r.count} txns (${r.share}% share)`);
+    chartBars = data.rootCauses.map((r) => ({ label: r.cause, value: r.share, unit: '%' }));
   } else if (canonicalIntent === 'SYSTEM_HEALTH') {
     const data = getSystemHealthDashboardData();
     summary = `Cluster SLA stands at ${data.overview.sla} across ${data.overview.activeNodes} active nodes with ${data.overview.avgCpu}% average CPU and ${data.overview.p95Latency} p95 latency.`;
@@ -46,6 +48,7 @@ export function buildReportPayload(rawIntent = 'PERFORMANCE_REPORT', options = {
       { metric: 'p95 Latency', value: data.overview.p95Latency, note: `Packet loss ${data.overview.packetLoss}` },
     ];
     observations = data.activeAlerts.map((a) => `[${a.severity}] ${a.service}: ${a.message}`);
+    chartBars = data.regions.map((r) => ({ label: `${r.name} CPU`, value: r.cpu, unit: '%' }));
   } else if (canonicalIntent === 'URGENT_ISSUES') {
     const data = getUrgentIssuesDashboardData();
     summary = `${data.criticalAlerts.length} critical P0/P1 incidents and ${data.highPriorityIssues.length} high-priority issues require immediate mitigation.`;
@@ -55,17 +58,24 @@ export function buildReportPayload(rawIntent = 'PERFORMANCE_REPORT', options = {
       { metric: 'System Warnings', value: String(data.systemWarnings.length), note: 'Secondary watchlist' },
     ];
     observations = data.recommendedActions.map((a) => `[${a.urgency}] ${a.step}`);
+    chartBars = [
+      { label: 'Critical Alerts', value: data.criticalAlerts.length * 25, unit: ' severity index' },
+      { label: 'High-Priority Queue', value: data.highPriorityIssues.length * 20, unit: ' impact index' },
+      { label: 'System Warnings', value: data.systemWarnings.length * 15, unit: ' watch index' },
+    ];
   } else if (canonicalIntent === 'ACTIVITY_ANALYSIS') {
     const data = getRecentActivitiesDashboardData();
     summary = `Analyzed ${data.feed.length} recent high-signal events across Deployments, Auth, API, and Admin categories.`;
     stats = data.topActors.map((a) => ({ metric: `Actor: ${a.name}`, value: `${a.events} events`, note: a.role }));
     observations = data.anomalies.map((an) => `[${an.severity}] ${an.title}: ${an.detail}`);
+    chartBars = data.topActors.map((a) => ({ label: a.name, value: Math.min(100, a.share * 2), unit: '% share' }));
   } else {
     const data = getPerformanceDashboardData();
     summary = data.summaryText;
     stats = data.kpis.map((k) => ({ metric: k.label, value: k.value, note: k.delta }));
     observations = data.observations;
     domainRows = data.domainBreakdown;
+    chartBars = data.domainBreakdown.map((d) => ({ label: d.domain, value: d.score, unit: '%' }));
   }
 
   return {
@@ -78,6 +88,7 @@ export function buildReportPayload(rawIntent = 'PERFORMANCE_REPORT', options = {
     summary: includeSummary ? summary : '',
     statistics: includeKpis ? stats : [],
     domainBreakdown: includeDomains ? domainRows : [],
+    chartBars: includeDomains ? chartBars : [],
     observations,
   };
 }
@@ -215,6 +226,23 @@ export function formatReportAsPdfBuffer(report) {
           .text(`• ${dom.domain}: ${dom.score}% actual (Target: ${dom.target}%)`);
       });
       doc.moveDown(1);
+    }
+
+    if (Array.isArray(report.chartBars) && report.chartBars.length > 0) {
+      doc.fontSize(13).fillColor('#0284c7').text('Visual Telemetry Breakdown');
+      doc.moveDown(0.4);
+      const maxBarWidth = 260;
+      const barStartX = 210;
+      report.chartBars.slice(0, 6).forEach((bar) => {
+        const y = doc.y;
+        const pct = Math.max(4, Math.min(100, Number(bar.value) || 0));
+        doc.fontSize(9.5).fillColor('#1e293b').text(bar.label, 48, y, { width: 154 });
+        doc.rect(barStartX, y + 2, maxBarWidth, 10).fill('#e2e8f0');
+        doc.rect(barStartX, y + 2, (maxBarWidth * pct) / 100, 10).fill('#0ea5e9');
+        doc.fontSize(9.5).fillColor('#0f172a').text(`${bar.value}${bar.unit || ''}`, barStartX + maxBarWidth + 8, y);
+        doc.moveDown(0.55);
+      });
+      doc.moveDown(0.8);
     }
 
     if (report.observations.length > 0) {

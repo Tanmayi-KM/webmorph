@@ -88,7 +88,17 @@ npx prisma migrate dev --name init
 
 ## Running Both Servers & Tests
 
-Open two terminals from the project root:
+**Single-Command Startup (Frontend + Backend Together):**
+```bash
+npm run dev:all
+```
+On Windows PowerShell (if `.ps1` scripts are restricted):
+```powershell
+npm.cmd run dev:all
+```
+Or double-click `Launch WebMorph.bat` to open both servers and launch `http://127.0.0.1:5173`.
+
+Alternatively, open two terminals from the project root:
 
 **Terminal 1 — Start Express Backend (`http://127.0.0.1:5000`):**
 ```bash

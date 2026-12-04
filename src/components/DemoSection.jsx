@@ -16,9 +16,16 @@ import {
   ThumbsDown,
   CheckCircle2,
   Loader2,
+  Download,
+  Pin,
+  Lightbulb,
 } from 'lucide-react';
 import { EXAMPLE_PROMPTS, SAMPLE_TASKS } from '../utils/intentEngine';
-import { resolveApprovedDashboard } from '../registry/componentRegistry';
+import {
+  resolveApprovedDashboard,
+  resolveBlueprintWithRegistry,
+} from '../registry/componentRegistry';
+import { downloadReportFromBackend } from '../services/api';
 import DemoModeBar from './DemoModeBar';
 
 const PROCESSING_STEPS = [
@@ -46,10 +53,14 @@ export default function DemoSection({
   onSelectSample,
   onReset,
   onFeedbackVote,
+  onToggleAdaptation,
   adaptations,
+  pinnedComponents = [],
+  forceShowWhySignal = 0,
   inputRef,
   demoActive,
   demoStepIdx,
+  demoNotice,
   onExecuteDemoStep,
   onNextDemoStep,
   onResetDemo,
@@ -61,6 +72,8 @@ export default function DemoSection({
   const [showWhyLayout, setShowWhyLayout] = useState(true);
   const [showBeforeAfter, setShowBeforeAfter] = useState(false);
   const [quickVote, setQuickVote] = useState(null);
+  const [exportNotice, setExportNotice] = useState('');
+  const [exportingFmt, setExportingFmt] = useState('');
 
   useEffect(() => {
     setActiveTab('all');
@@ -68,16 +81,38 @@ export default function DemoSection({
     setQuickVote(null);
   }, [activeBlueprint.id]);
 
+  useEffect(() => {
+    if (forceShowWhySignal > 0) {
+      setShowWhyLayout(true);
+    }
+  }, [forceShowWhySignal]);
+
   const handleSubmit = (e) => {
     e.preventDefault();
     onTransform(inputText);
   };
 
   const ApprovedDashboard = resolveApprovedDashboard(activeBlueprint.id);
+  const registryPlan = resolveBlueprintWithRegistry(activeBlueprint, pinnedComponents);
   const whyBullets =
     detectionResult?.whyThisLayout?.length > 0
       ? detectionResult.whyThisLayout
       : activeBlueprint.whyThisLayout || [];
+  const recommendations = detectionResult?.recommendedActions || [];
+
+  const handleQuickExport = async (fmt) => {
+    const backendIntent = detectionResult?.backendIntent || 'PERFORMANCE_REPORT';
+    setExportingFmt(fmt);
+    setExportNotice('');
+    try {
+      const file = await downloadReportFromBackend({ intent: backendIntent, format: fmt });
+      setExportNotice(`Downloaded ${file}`);
+    } catch (err) {
+      setExportNotice(`Export failed: ${err.message}`);
+    } finally {
+      setExportingFmt('');
+    }
+  };
 
   return (
     <section id="demo" className="section" style={{ paddingTop: 48 }}>
@@ -85,6 +120,7 @@ export default function DemoSection({
         <DemoModeBar
           demoActive={demoActive}
           currentStepIdx={demoStepIdx}
+          demoNotice={demoNotice}
           onExecuteStep={onExecuteDemoStep}
           onNextStep={onNextDemoStep}
           onResetDemo={onResetDemo}
@@ -136,12 +172,12 @@ export default function DemoSection({
 
         {/* Intent Command Bar */}
         <div
-          className="cyber-card-static"
+          className="cyber-card-static surface-panel"
           style={{
             padding: 24,
             marginBottom: 20,
             borderColor: 'rgba(34, 211, 238, 0.36)',
-            background: 'linear-gradient(155deg, rgba(11, 18, 32, 0.96), rgba(6, 10, 18, 0.96))',
+            background: 'var(--bg-command)',
           }}
         >
           <form onSubmit={handleSubmit}>
@@ -161,7 +197,7 @@ export default function DemoSection({
                   fontFamily: 'var(--font-display)',
                   fontSize: '1.3rem',
                   fontWeight: 700,
-                  color: '#fff',
+                  color: 'var(--text-primary)',
                 }}
               >
                 What would you like to accomplish today?
@@ -421,6 +457,67 @@ export default function DemoSection({
           </div>
         </div>
 
+        {quickVote === 'helpful' && (
+          <div
+            className="animate-morph"
+            style={{
+              padding: '10px 14px',
+              borderRadius: 10,
+              background: 'rgba(16, 185, 129, 0.1)',
+              border: '1px solid rgba(16, 185, 129, 0.38)',
+              marginBottom: 14,
+              display: 'flex',
+              alignItems: 'center',
+              gap: 8,
+              fontSize: '0.84rem',
+              color: '#34d399',
+            }}
+          >
+            <CheckCircle2 size={15} />
+            <span>
+              Feedback saved to SQLite! Reinforced <strong>{activeBlueprint.shortLabel}</strong> priority weights (+{adaptations.confidenceBoost}% boost).
+            </span>
+          </div>
+        )}
+
+        {quickVote === 'not_helpful' && onToggleAdaptation && (
+          <div
+            className="animate-morph"
+            style={{
+              padding: '12px 14px',
+              borderRadius: 10,
+              background: 'rgba(249, 115, 22, 0.1)',
+              border: '1px solid rgba(249, 115, 22, 0.38)',
+              marginBottom: 14,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              flexWrap: 'wrap',
+              gap: 10,
+            }}
+          >
+            <span style={{ fontSize: '0.84rem', color: 'var(--orange-soft)', fontWeight: 600 }}>
+              Feedback saved — refine this layout immediately:
+            </span>
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+              <button
+                type="button"
+                className={`btn btn-sm ${adaptations.compactMode ? 'btn-primary' : 'btn-secondary'}`}
+                onClick={() => onToggleAdaptation('compactMode')}
+              >
+                {adaptations.compactMode ? 'Compact View: ON' : 'Switch to Compact View'}
+              </button>
+              <button
+                type="button"
+                className={`btn btn-sm ${adaptations.actionFirst ? 'btn-primary' : 'btn-secondary'}`}
+                onClick={() => onToggleAdaptation('actionFirst')}
+              >
+                {adaptations.actionFirst ? 'Action-First: ON' : 'Promote Actions to Top'}
+              </button>
+            </div>
+          </div>
+        )}
+
         {/* "Why This Layout?" Explanation Panel */}
         {showWhyLayout && (
           <div
@@ -446,14 +543,14 @@ export default function DemoSection({
                 )}
               </div>
             </div>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 10 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 10, marginBottom: 14 }}>
               {whyBullets.map((reason) => (
                 <div
                   key={reason}
                   style={{
                     padding: '10px 12px',
                     borderRadius: 10,
-                    background: 'rgba(6, 10, 18, 0.65)',
+                    background: 'var(--bg-surface)',
                     borderLeft: '3px solid var(--cyan)',
                     fontSize: '0.84rem',
                     color: 'var(--text-secondary)',
@@ -463,6 +560,76 @@ export default function DemoSection({
                 </div>
               ))}
             </div>
+
+            {/* Approved Registry Component Resolution Summary */}
+            <div
+              style={{
+                paddingTop: 12,
+                borderTop: '1px solid rgba(148, 163, 184, 0.14)',
+                display: 'flex',
+                flexWrap: 'wrap',
+                gap: 8,
+                alignItems: 'center',
+              }}
+            >
+              <span className="mono" style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>
+                APPROVED REGISTRY ORDER:
+              </span>
+              {registryPlan.map((mod) => (
+                <span
+                  key={mod.componentId}
+                  className={`badge ${
+                    !mod.visibility
+                      ? ''
+                      : mod.priority === 'P0'
+                      ? 'badge-orange'
+                      : mod.priority === 'P1'
+                      ? 'badge-cyan'
+                      : 'badge-blue'
+                  }`}
+                  style={
+                    !mod.visibility
+                      ? {
+                          opacity: 0.55,
+                          color: 'var(--text-muted)',
+                          border: '1px solid rgba(148,163,184,0.22)',
+                          textDecoration: 'line-through',
+                        }
+                      : undefined
+                  }
+                  title={`ID: ${mod.componentId} | Span: ${mod.layoutConfig.span}/12 (${mod.layoutConfig.region})`}
+                >
+                  {mod.priority === 'P0' && <Pin size={11} />}
+                  {mod.componentName} ({mod.priority})
+                </span>
+              ))}
+            </div>
+
+            {recommendations.length > 0 && (
+              <div
+                style={{
+                  marginTop: 12,
+                  padding: '10px 12px',
+                  borderRadius: 10,
+                  background: 'var(--bg-surface)',
+                  border: '1px solid rgba(249, 115, 22, 0.25)',
+                  display: 'flex',
+                  flexWrap: 'wrap',
+                  alignItems: 'center',
+                  gap: 8,
+                }}
+              >
+                <Lightbulb size={14} className="text-orange" />
+                <span className="mono" style={{ fontSize: '0.72rem', color: 'var(--orange-soft)' }}>
+                  RECOMMENDED ACTIONS:
+                </span>
+                {recommendations.map((rec) => (
+                  <span key={rec} style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
+                    • {rec}
+                  </span>
+                ))}
+              </div>
+            )}
           </div>
         )}
 
@@ -495,20 +662,27 @@ export default function DemoSection({
                 AFTER // {activeBlueprint.layoutName.toUpperCase()}
               </span>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                {(activeBlueprint.priorities || []).slice(0, 5).map((p) => (
+                {registryPlan.slice(0, 6).map((p) => (
                   <div
-                    key={p.component}
+                    key={p.componentId}
                     style={{
                       display: 'flex',
                       justifyContent: 'space-between',
+                      alignItems: 'center',
+                      gap: 8,
                       padding: '7px 10px',
                       borderRadius: 8,
-                      background: p.visible === false ? 'rgba(15,23,42,0.4)' : 'rgba(34, 211, 238, 0.1)',
-                      opacity: p.visible === false ? 0.55 : 1,
+                      background: !p.visibility ? 'var(--bg-surface)' : 'rgba(34, 211, 238, 0.1)',
+                      opacity: !p.visibility ? 0.55 : 1,
                       fontSize: '0.82rem',
                     }}
                   >
-                    <span>{p.component}</span>
+                    <span>
+                      {p.componentName}{' '}
+                      <span className="mono" style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>
+                        [{p.layoutConfig.span}-col]
+                      </span>
+                    </span>
                     <span className="mono text-cyan">{p.tier}</span>
                   </div>
                 ))}
@@ -519,11 +693,12 @@ export default function DemoSection({
 
         {/* Active Transformation Telemetry Strip + Context-Aware Sub-Navigation */}
         <div
-          className={`cyber-card-static ${adaptations.compactMode ? 'demo-compact' : ''}`}
+          id="morphed-workspace-canvas"
+          className={`cyber-card-static surface-panel ${adaptations.compactMode ? 'demo-compact' : ''}`}
           style={{
             padding: 20,
             borderColor: 'rgba(56, 189, 248, 0.28)',
-            background: 'rgba(8, 13, 24, 0.9)',
+            background: 'var(--bg-workspace)',
             position: 'relative',
             overflow: 'hidden',
           }}
@@ -568,12 +743,53 @@ export default function DemoSection({
                 </span>
               )}
               {detectionResult.matchedKeywords?.length > 0 && (
-                <span className="mono" style={{ fontSize: '0.73rem', color: '#94a3b8' }}>
+                <span className="mono" style={{ fontSize: '0.73rem', color: 'var(--text-muted)' }}>
                   Keywords: [{detectionResult.matchedKeywords.join(', ')}]
                 </span>
               )}
+              {activeBlueprint.id !== 'overview' && (
+                <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-sm"
+                    disabled={Boolean(exportingFmt)}
+                    onClick={() => handleQuickExport('csv')}
+                    title={`Download ${activeBlueprint.shortLabel} CSV Report`}
+                  >
+                    <Download size={12} />
+                    {exportingFmt === 'csv' ? 'Exporting...' : 'CSV'}
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-orange btn-sm"
+                    disabled={Boolean(exportingFmt)}
+                    onClick={() => handleQuickExport('pdf')}
+                    title={`Download ${activeBlueprint.shortLabel} PDF Report`}
+                  >
+                    <Download size={12} />
+                    {exportingFmt === 'pdf' ? 'Exporting...' : 'PDF'}
+                  </button>
+                </div>
+              )}
             </div>
           </div>
+
+          {exportNotice && (
+            <div
+              className="mono"
+              style={{
+                marginBottom: 12,
+                padding: '7px 12px',
+                borderRadius: 8,
+                background: 'rgba(16, 185, 129, 0.12)',
+                border: '1px solid rgba(16, 185, 129, 0.35)',
+                color: '#34d399',
+                fontSize: '0.76rem',
+              }}
+            >
+              {exportNotice}
+            </div>
+          )}
 
           {/* Context-Aware Dynamic Sub-Navigation */}
           <div
@@ -604,8 +820,8 @@ export default function DemoSection({
               })}
             </div>
 
-            <div style={{ fontSize: '0.8rem', color: '#94a3b8' }}>
-              Focus: <strong style={{ color: '#e2e8f0' }}>{activeBlueprint.primaryFocus}</strong>
+            <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+              Focus: <strong style={{ color: 'var(--text-primary)' }}>{activeBlueprint.primaryFocus}</strong>
             </div>
           </div>
 
@@ -614,6 +830,9 @@ export default function DemoSection({
             <ApprovedDashboard
               activeTab={activeTab}
               actionFirst={adaptations.actionFirst}
+              pinnedComponents={pinnedComponents}
+              componentConfig={activeBlueprint.components}
+              blueprint={activeBlueprint}
               data={dashboardData}
               onSelectSample={onSelectSample}
             />

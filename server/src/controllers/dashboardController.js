@@ -1,7 +1,7 @@
 import prisma from '../config/prisma.js';
 import { ApiError } from '../utils/ApiError.js';
 import { optionalString } from '../middleware/validate.js';
-import { detectIntentFromInput } from '../services/intentDetectionService.js';
+import { detectIntentFromInput, getRecommendedActionsForIntent } from '../services/intentDetectionService.js';
 import { getDashboardConfig, normalizeIntentKey } from '../services/dashboardConfigService.js';
 import {
   getTransactionsDashboardData,
@@ -109,6 +109,10 @@ export async function transformDashboard(req, res, next) {
       matchedKeywords: detection.matchedKeywords,
       message: detection.message,
       whyThisLayout: configuration.whyThisLayout,
+      recommendedActions:
+        detection.recommendedActions?.length > 0
+          ? detection.recommendedActions
+          : getRecommendedActionsForIntent(detection.intent),
       suggestions: [],
       configuration,
       data,

@@ -218,7 +218,7 @@ export default function LandingDetailsSection({ onGoToWorkspace }) {
                     style={{
                       padding: 16,
                       borderRadius: 12,
-                      background: 'rgba(6, 10, 18, 0.72)',
+                      background: 'var(--bg-surface)',
                       border: '1px solid rgba(56, 189, 248, 0.2)',
                     }}
                   >
