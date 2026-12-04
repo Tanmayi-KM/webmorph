@@ -1,0 +1,26 @@
+# Dependencies
+node_modules/
+server/node_modules/
+
+# Production build output
+dist/
+
+# Environment variables & local SQLite runtime database
+.env
+server/.env
+server/prisma/*.db
+server/prisma/*.db-journal
+
+# Separate cloned repo inside workspace
+state-sync/
+
+# Duplicate video copy (keep WebMorph_Hackathon_Final.mp4)
+webmorph-explainer-demo.mp4
+
+# Logs & temporary files
+*.log
+npm-debug.log*
+vite.config.js.timestamp-*
+.DS_Store
+Thumbs.db
+~$*

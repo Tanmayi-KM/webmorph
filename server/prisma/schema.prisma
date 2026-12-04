@@ -1,0 +1,60 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model UserTask {
+  id             Int      @id @default(autoincrement())
+  userInput      String
+  detectedIntent String
+  confidence     Int      @default(0)
+  createdAt      DateTime @default(now())
+}
+
+model UserPreference {
+  id               Int      @id @default(autoincrement())
+  userKey          String   @unique @default("demo-user")
+  preferredLayout  String   @default("OVERVIEW")
+  displaySettings  String   @default("{\"compactMode\":false,\"actionFirst\":false,\"confidenceBoost\":0,\"theme\":\"dark\"}")
+  pinnedComponents String   @default("[]")
+  updatedAt        DateTime @updatedAt
+}
+
+model Feedback {
+  id              Int      @id @default(autoincrement())
+  selectedIntent  String
+  rating          String
+  feedbackMessage String   @default("")
+  createdAt       DateTime @default(now())
+}
+
+model ActivityHistory {
+  id                  Int      @id @default(autoincrement())
+  activityDescription String
+  activityType        String
+  createdAt           DateTime @default(now())
+}
+
+model DashboardLayout {
+  id           Int      @id @default(autoincrement())
+  intent       String
+  layoutName   String
+  configJson   String
+  userInput    String   @default("")
+  createdAt    DateTime @default(now())
+}
+
+model UserSavedConfiguration {
+  id               Int      @id @default(autoincrement())
+  name             String
+  intent           String
+  layoutName       String
+  layoutConfig     String
+  isCompact        Boolean  @default(false)
+  pinnedComponents String   @default("[]")
+  createdAt        DateTime @default(now())
+}
